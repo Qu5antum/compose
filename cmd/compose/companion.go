@@ -9,6 +9,8 @@ import (
 
 	"github.com/docker/compose/v5/pkg/api"
 	"github.com/docker/compose/v5/pkg/compose"
+
+	"github.com/docker/compose/v5/internal/companion"
 )
 
 // companionCommand creates the companion command and registers its subcommands.
@@ -67,14 +69,21 @@ func companionWatchCommand(
 			return backend.Events(ctx, projectName, api.EventsOptions{
 				// Process each event and display relevant container status information.
 				Consumer: func(event api.Event) error {
+					notification, ok := companion.HandleEvent(event)
+					
+					if !ok {
+						return nil
+					}
+
 					fmt.Fprintf(
 						dockerCli.Out(),
-						"[%s] %-20s %-20s %s\n",
+						"[%s] [%s] %s: %s\n",
 						event.Timestamp.Format("15:04:05"),
-						event.Service,
-						event.Status,
-						event.Container[:min(12, len(event.Container))],
+						notification.Level,
+						notification.Title,
+						notification.Message,
 					)
+
 					return nil
 				},
 			})
