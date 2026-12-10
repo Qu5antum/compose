@@ -1,0 +1,85 @@
+package compose
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/docker/cli/cli/command"
+	"github.com/spf13/cobra"
+
+	"github.com/docker/compose/v5/pkg/api"
+	"github.com/docker/compose/v5/pkg/compose"
+)
+
+// companionCommand creates the companion command and registers its subcommands.
+// Companion provides additional monitoring capabilities for Docker Compose projects.
+func companionCommand(
+	p *ProjectOptions,
+	dockerCli command.Cli,
+	backendOptions *BackendOptions,
+) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "companion",
+		Short: "Monitor Docker Compose containers",
+		Args:  cobra.NoArgs,
+	}
+
+	cmd.AddCommand(companionWatchCommand(p, dockerCli, backendOptions))
+	return cmd
+}
+
+// companionWatchCommand creates the watch subcommand.
+// It listens for Docker Compose container events and reports their status in real time.
+func companionWatchCommand(
+	p *ProjectOptions,
+	dockerCli command.Cli,
+	backendOptions *BackendOptions,
+) *cobra.Command {
+	opts := &composeOptions{
+		ProjectOptions: p,
+	}
+
+	cmd := &cobra.Command{
+		Use:   "watch",
+		Short: "Watch container events and report their status",
+		Args:  cobra.NoArgs,
+		RunE: Adapt(func(ctx context.Context, args []string) error {
+			_, projectName, err := opts.projectOrName(ctx, dockerCli)
+			if err != nil {
+				return err
+			}
+
+			backend, err := compose.NewComposeService(
+				dockerCli,
+				backendOptions.Options...,
+			)
+			if err != nil {
+				return err
+			}
+
+			fmt.Fprintf(
+				dockerCli.Out(),
+				"Companion is watching project: %s\n",
+				projectName,
+			)
+
+			// Subscribe to container events for the current Compose project.
+			return backend.Events(ctx, projectName, api.EventsOptions{
+				// Process each event and display relevant container status information.
+				Consumer: func(event api.Event) error {
+					fmt.Fprintf(
+						dockerCli.Out(),
+						"[%s] %-20s %-20s %s\n",
+						event.Timestamp.Format("15:04:05"),
+						event.Service,
+						event.Status,
+						event.Container[:min(12, len(event.Container))],
+					)
+					return nil
+				},
+			})
+		}),
+	}
+
+	return cmd
+}
