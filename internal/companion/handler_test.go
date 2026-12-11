@@ -2,6 +2,7 @@ package companion
 
 import (
 	"testing"
+	"time"
 
 	"github.com/docker/compose/v5/pkg/api"
 )
@@ -120,8 +121,14 @@ func TestHandleEvent(t *testing.T) {
 		},
 	}
 
+	timestamp := time.Date(2026, time.December, 11, 13, 14, 15, 0, time.UTC)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			tt.event.Timestamp = timestamp
+			if tt.wantNotified {
+				tt.want.Timestamp = timestamp
+			}
+
 			got, notified := HandleEvent(tt.event)
 
 			// Compare the full notification so title, message, and severity stay consistent.
