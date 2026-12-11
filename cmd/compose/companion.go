@@ -64,27 +64,18 @@ func companionWatchCommand(
 				"Companion is watching project: %s\n",
 				projectName,
 			)
+			notifier := companion.NewConsoleNotifier(dockerCli.Out())
 
 			// Subscribe to container events for the current Compose project.
 			return backend.Events(ctx, projectName, api.EventsOptions{
-				// Process each event and display relevant container status information.
+				// Process each event and send relevant notifications to the notifier.
 				Consumer: func(event api.Event) error {
 					notification, ok := companion.HandleEvent(event)
-					
 					if !ok {
 						return nil
 					}
 
-					fmt.Fprintf(
-						dockerCli.Out(),
-						"[%s] [%s] %s: %s\n",
-						event.Timestamp.Format("15:04:05"),
-						notification.Level,
-						notification.Title,
-						notification.Message,
-					)
-
-					return nil
+					return notifier.Notify(notification)
 				},
 			})
 		}),

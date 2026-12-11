@@ -3,6 +3,7 @@ package companion
 import (
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/docker/compose/v5/pkg/api"
 )
@@ -16,9 +17,10 @@ const (
 )
 
 type Notification struct {
-	Title   string
-	Message string
-	Level   EventLevel
+	Timestamp time.Time
+	Title     string
+	Message   string
+	Level     EventLevel
 }
 
 // HandleEvent filters raw Compose events and maps meaningful lifecycle changes
@@ -29,50 +31,56 @@ func HandleEvent(event api.Event) (Notification, bool) {
 	switch {
 	case event.Status == "start":
 		return Notification{
-			Title:   "Container started",
-			Message: service + " started successfully",
-			Level:   LevelInfo,
+			Timestamp: event.Timestamp,
+			Title:     "Container started",
+			Message:   service + " started successfully",
+			Level:     LevelInfo,
 		}, true
-	
+
 	// Differentiate graceful exits (code 0) from unexpected crashes (non-zero).
 	case event.Status == "die":
 		exitCode, err := strconv.Atoi(event.Attributes["exitCode"])
 		if err != nil {
 			return Notification{
-				Title:   "Container stopped",
-				Message: service + " exited",
-				Level:   LevelWarning,
+				Timestamp: event.Timestamp,
+				Title:     "Container stopped",
+				Message:   service + " exited",
+				Level:     LevelWarning,
 			}, true
 		}
 
 		if exitCode == 0 {
 			return Notification{
-				Title:   "Container completed",
-				Message: service + " exited successfully",
-				Level:   LevelInfo,
+				Timestamp: event.Timestamp,
+				Title:     "Container completed",
+				Message:   service + " exited successfully",
+				Level:     LevelInfo,
 			}, true
 		}
 
 		return Notification{
-			Title:   "Container crashed",
-			Message: service + " exited with code " + strconv.Itoa(exitCode),
-			Level:   LevelError,
+			Timestamp: event.Timestamp,
+			Title:     "Container crashed",
+			Message:   service + " exited with code " + strconv.Itoa(exitCode),
+			Level:     LevelError,
 		}, true
 
 	case event.Status == "oom":
 		return Notification{
-			Title:   "Out of memory",
-			Message: service + " was terminated due to an OOM event",
-			Level:   LevelError,
+			Timestamp: event.Timestamp,
+			Title:     "Out of memory",
+			Message:   service + " was terminated due to an OOM event",
+			Level:     LevelError,
 		}, true
 
 	case event.Status == "restart":
 		return Notification{
-			Title:   "Container restarted",
-			Message: service + " restarted",
-			Level:   LevelWarning,
+			Timestamp: event.Timestamp,
+			Title:     "Container restarted",
+			Message:   service + " restarted",
+			Level:     LevelWarning,
 		}, true
-	
+
 	// Healthcheck events arrive as "health_status: <state>".
 	case strings.HasPrefix(event.Status, "health_status:"):
 		status := strings.TrimSpace(
@@ -82,23 +90,26 @@ func HandleEvent(event api.Event) (Notification, bool) {
 		switch status {
 		case "healthy":
 			return Notification{
-				Title:   "Healthcheck recovered",
-				Message: service + " is healthy",
-				Level:   LevelInfo,
+				Timestamp: event.Timestamp,
+				Title:     "Healthcheck recovered",
+				Message:   service + " is healthy",
+				Level:     LevelInfo,
 			}, true
 
 		case "unhealthy":
 			return Notification{
-				Title:   "Healthcheck failed",
-				Message: service + " is unhealthy",
-				Level:   LevelError,
+				Timestamp: event.Timestamp,
+				Title:     "Healthcheck failed",
+				Message:   service + " is unhealthy",
+				Level:     LevelError,
 			}, true
 
 		case "starting":
 			return Notification{
-				Title:   "Healthcheck starting",
-				Message: service + " healthcheck is starting",
-				Level:   LevelInfo,
+				Timestamp: event.Timestamp,
+				Title:     "Healthcheck starting",
+				Message:   service + " healthcheck is starting",
+				Level:     LevelInfo,
 			}, true
 		}
 	}
