@@ -64,7 +64,16 @@ func companionWatchCommand(
 				"Companion is watching project: %s\n",
 				projectName,
 			)
-			notifier := companion.NewConsoleNotifier(dockerCli.Out())
+			consoleNotifier := companion.NewConsoleNotifier(dockerCli.Out())
+			soundNotifier := companion.NewSoundNotifier(
+				systemSoundPlayer{},
+				map[companion.EventLevel]string{
+					companion.LevelInfo:    "internal/companion/sounds/info.wav",
+					companion.LevelWarning: "internal/companion/sounds/warning.wav",
+					companion.LevelError:   "internal/companion/sounds/error.wav",
+				},
+			)
+			notifier := companion.NewMultiNotifier(consoleNotifier, soundNotifier)
 
 			// Subscribe to container events for the current Compose project.
 			return backend.Events(ctx, projectName, api.EventsOptions{
