@@ -2,6 +2,7 @@ package compose
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -78,7 +79,7 @@ func companionWatchCommand(
 			notifier := companion.NewMultiNotifier(consoleNotifier, soundBatcher)
 
 			// Subscribe to container events for the current Compose project.
-			return backend.Events(ctx, projectName, api.EventsOptions{
+			eventsErr := backend.Events(ctx, projectName, api.EventsOptions{
 				// Process each event and send relevant notifications to the notifier.
 				Consumer: func(event api.Event) error {
 					notification, ok := companion.HandleEvent(event)
@@ -89,6 +90,7 @@ func companionWatchCommand(
 					return notifier.Notify(notification)
 				},
 			})
+			return errors.Join(eventsErr, soundBatcher.Close())
 		}),
 	}
 

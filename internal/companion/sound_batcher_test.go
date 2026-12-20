@@ -1,6 +1,7 @@
 package companion
 
 import (
+	"errors"
 	"testing"
 	"time"
 )
@@ -121,6 +122,37 @@ func TestSoundBatcherCloseFlushesPendingNotifications(t *testing.T) {
 	want := []string{"sounds/info.wav"}
 	if !equalStrings(player.PlayedPaths, want) {
 		t.Errorf("played paths = %#v, want %#v", player.PlayedPaths, want)
+	}
+}
+
+func TestSoundBatcherCloseReturnsFlushError(t *testing.T) {
+	wantErr := errors.New("audio playback failed")
+	player := &MockSoundPlayer{Err: wantErr}
+	notifier := NewSoundNotifier(player, testSounds())
+	batcher := NewSoundBatcher(notifier, time.Hour)
+
+	if err := batcher.Notify(Notification{
+		SoundGroup: SoundGroupStartup,
+		Level:      LevelInfo,
+	}); err != nil {
+		t.Fatalf("Notify() error = %v", err)
+	}
+
+	if err := batcher.Close(); !errors.Is(err, wantErr) {
+		t.Fatalf("Close() error = %v, want %v", err, wantErr)
+	}
+}
+
+func TestSoundBatcherCloseIsIdempotent(t *testing.T) {
+	player := &MockSoundPlayer{}
+	notifier := NewSoundNotifier(player, testSounds())
+	batcher := NewSoundBatcher(notifier, time.Hour)
+
+	if err := batcher.Close(); err != nil {
+		t.Fatalf("first Close() error = %v", err)
+	}
+	if err := batcher.Close(); err != nil {
+		t.Fatalf("second Close() error = %v", err)
 	}
 }
 
