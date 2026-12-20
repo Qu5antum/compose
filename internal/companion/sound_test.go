@@ -6,12 +6,14 @@ import (
 )
 
 type MockSoundPlayer struct {
-	PlayedPath string
+	PlayedPath  string
+	PlayedPaths []string
 	Err         error
 }
 
 func (m *MockSoundPlayer) Play(path string) error {
 	m.PlayedPath = path
+	m.PlayedPaths = append(m.PlayedPaths, path)
 	return m.Err
 }
 

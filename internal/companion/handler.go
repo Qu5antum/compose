@@ -17,10 +17,11 @@ const (
 )
 
 type Notification struct {
-	Timestamp time.Time
-	Title     string
-	Message   string
-	Level     EventLevel
+	Timestamp  time.Time
+	Title      string
+	Message    string
+	Level      EventLevel
+	SoundGroup SoundGroup
 }
 
 // HandleEvent filters raw Compose events and maps meaningful lifecycle changes
