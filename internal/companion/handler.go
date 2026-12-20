@@ -32,10 +32,11 @@ func HandleEvent(event api.Event) (Notification, bool) {
 	switch {
 	case event.Status == "start":
 		return Notification{
-			Timestamp: event.Timestamp,
-			Title:     "Container started",
-			Message:   service + " started successfully",
-			Level:     LevelInfo,
+			Timestamp:  event.Timestamp,
+			Title:      "Container started",
+			Message:    service + " started successfully",
+			Level:      LevelInfo,
+			SoundGroup: SoundGroupStartup,
 		}, true
 
 	// Differentiate graceful exits (code 0) from unexpected crashes (non-zero).
@@ -43,35 +44,39 @@ func HandleEvent(event api.Event) (Notification, bool) {
 		exitCode, err := strconv.Atoi(event.Attributes["exitCode"])
 		if err != nil {
 			return Notification{
-				Timestamp: event.Timestamp,
-				Title:     "Container stopped",
-				Message:   service + " exited",
-				Level:     LevelWarning,
+				Timestamp:  event.Timestamp,
+				Title:      "Container stopped",
+				Message:    service + " exited",
+				Level:      LevelWarning,
+				SoundGroup: SoundGroupShutdown,
 			}, true
 		}
 
 		if exitCode == 0 {
 			return Notification{
-				Timestamp: event.Timestamp,
-				Title:     "Container completed",
-				Message:   service + " exited successfully",
-				Level:     LevelInfo,
+				Timestamp:  event.Timestamp,
+				Title:      "Container completed",
+				Message:    service + " exited successfully",
+				Level:      LevelInfo,
+				SoundGroup: SoundGroupShutdown,
 			}, true
 		}
 
 		return Notification{
-			Timestamp: event.Timestamp,
-			Title:     "Container crashed",
-			Message:   service + " exited with code " + strconv.Itoa(exitCode),
-			Level:     LevelError,
+			Timestamp:  event.Timestamp,
+			Title:      "Container crashed",
+			Message:    service + " exited with code " + strconv.Itoa(exitCode),
+			Level:      LevelError,
+			SoundGroup: SoundGroupError,
 		}, true
 
 	case event.Status == "oom":
 		return Notification{
-			Timestamp: event.Timestamp,
-			Title:     "Out of memory",
-			Message:   service + " was terminated due to an OOM event",
-			Level:     LevelError,
+			Timestamp:  event.Timestamp,
+			Title:      "Out of memory",
+			Message:    service + " was terminated due to an OOM event",
+			Level:      LevelError,
+			SoundGroup: SoundGroupError,
 		}, true
 
 	case event.Status == "restart":

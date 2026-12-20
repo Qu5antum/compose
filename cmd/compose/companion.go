@@ -3,6 +3,7 @@ package compose
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/docker/cli/cli/command"
 	"github.com/spf13/cobra"
@@ -73,7 +74,8 @@ func companionWatchCommand(
 					companion.LevelError:   "internal/companion/sounds/error.wav",
 				},
 			)
-			notifier := companion.NewMultiNotifier(consoleNotifier, soundNotifier)
+			soundBatcher := companion.NewSoundBatcher(soundNotifier, 500*time.Millisecond)
+			notifier := companion.NewMultiNotifier(consoleNotifier, soundBatcher)
 
 			// Subscribe to container events for the current Compose project.
 			return backend.Events(ctx, projectName, api.EventsOptions{
