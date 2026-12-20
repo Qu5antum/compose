@@ -15,6 +15,8 @@ import (
 	"github.com/docker/compose/v5/internal/companion"
 )
 
+const soundDebounceWindow = 500 * time.Millisecond
+
 // companionCommand creates the companion command and registers its subcommands.
 // Companion provides additional monitoring capabilities for Docker Compose projects.
 func companionCommand(
@@ -75,7 +77,7 @@ func companionWatchCommand(
 					companion.LevelError:   "internal/companion/sounds/error.wav",
 				},
 			)
-			soundBatcher := companion.NewSoundBatcher(soundNotifier, 500*time.Millisecond)
+			soundBatcher := companion.NewSoundBatcher(soundNotifier, soundDebounceWindow)
 			notifier := companion.NewMultiNotifier(consoleNotifier, soundBatcher)
 
 			// Subscribe to container events for the current Compose project.
